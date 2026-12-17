@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1e6">
+<title>Lab Window | Shared lab scheduling</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the planner</a>
+<header class="masthead"><div class="shell masthead-inner"><span class="badge" aria-hidden="true">LW</span><span>FIELD GUIDE <span class="muted">/ 01</span></span><span class="masthead-tail">SYNTHETIC DEMO</span></div></header>
+<main id="content" class="shell" tabindex="-1">
+<section class="intro" aria-labelledby="title">
+<p class="eyebrow">Shared equipment · Campus lab</p>
+<h1 id="title">Lab Window<span aria-hidden="true">.</span></h1>
+<p class="lead">When a bench closes, who can still finish their session?</p>
+<p class="description">Compare how the same five requests fit on a normal day and after a bench closure. See which requests fit around existing constraints and why others can’t be placed.</p>
+</section>
+<section class="controls" aria-labelledby="scenario-title">
+<div><p class="eyebrow">01 / SCENARIO</p><h2 id="scenario-title">Change the lab day</h2></div>
+<div class="switcher" role="group" aria-label="Lab day scenario">
+<button id="scenario-normal" type="button" aria-pressed="true">Normal day</button>
+<button id="scenario-disruption" type="button" aria-pressed="false">One bench closes</button>
+</div>
+</section>
+<div id="scenario-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<section class="results" aria-labelledby="results-title">
+<p class="eyebrow">02 / PLAN</p>
+<h2 id="results-title">See what fits</h2>
+<div id="metrics"></div>
+<div id="planner"><p class="loading">Loading schedule…</p></div>
+<noscript><p>Turn on JavaScript to compare the sample schedules.</p></noscript>
+</section>
+</main>
+<footer class="shell footer"><p>Illustrative data only. This tool does not make bookings or represent a campus policy.</p></footer>
+</body>
+</html>
