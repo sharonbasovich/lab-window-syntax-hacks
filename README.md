@@ -2,6 +2,8 @@
 
 When a shared lab bench closes, who can still finish their session? Lab Window compares two schedules for the same five sample requests. The app runs entirely in your browser, with no sign-in or installation for visitors to a hosted copy.
 
+Try the [live Lab Window demo](https://lab-window-syntax-hacks.sirtow.chatgpt.site/) without signing in. The hosted demo was checked for the same normal-day, closure, and restore behavior described below; this behavior check did not establish that the hosted files are byte-for-byte identical to the repository.
+
 ## Run locally
 
 From this directory, start a static server with Python 3:
