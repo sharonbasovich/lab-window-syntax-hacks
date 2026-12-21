@@ -105,3 +105,4 @@ function render(scenario, announce) {
 normal.addEventListener('click', () => render('baseline', true));
 disruption.addEventListener('click', () => render('disruption', true));
 render('baseline', false);
+normal.disabled = disruption.disabled = false;
