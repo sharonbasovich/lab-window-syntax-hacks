@@ -58,7 +58,7 @@ function render(scenario, announce) {
     const ordered = [...result.selected].sort((a,b) => a.start-b.start || a.end-b.end || a.resourceId.localeCompare(b.resourceId) || a.requestId.localeCompare(b.requestId));
     for (const slot of ordered) {
       const li = element('li', null, 'slot');
-      li.append(element('strong', requests.get(slot.requestId)), element('span', `${windowLabel(slot)} · ${resources.get(slot.resourceId)}`));
+      li.append(element('strong', requests.get(slot.requestId)), ' ', element('span', `${windowLabel(slot)} · ${resources.get(slot.resourceId)}`));
       slots.append(li);
     }
     details.append(ordered.length ? slots : element('p', 'There are no scheduled requests in this scenario.'));
@@ -78,7 +78,7 @@ function render(scenario, announce) {
       const conflicts = !slot && only ? ordered.filter(candidate => candidate.resourceId === only.resourceId
         && candidate.start < only.end && only.start < candidate.end) : [];
       const blocker = conflicts.length === 1 ? conflicts[0] : null;
-      card.append(element('strong', request.label), element('span', slot ? (moved ? 'Moved' : 'Scheduled') : 'Unassigned', 'pill'));
+      card.append(element('strong', request.label), ' ', element('span', slot ? (moved ? 'Moved' : 'Scheduled') : 'Unassigned', 'pill'));
       card.append(element('p', `${request.duration} min · available ${windowLabel({start:request.earliest, end:request.latest})}${request.requiresAccessible ? ' · accessible bench required' : ''}`));
       card.append(element('p', slot
         ? moved
