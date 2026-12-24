@@ -2,7 +2,9 @@
 
 When a shared lab bench closes, who can still finish their session? Lab Window compares two schedules for the same five sample requests. The app runs entirely in your browser, with no sign-in or installation for visitors to a hosted copy.
 
-Try the [live Lab Window demo](https://lab-window-syntax-hacks.sirtow.chatgpt.site/) without signing in. The hosted demo was checked for the same normal-day, closure, and restore behavior described below; this behavior check did not establish that the hosted files are byte-for-byte identical to the repository.
+Try the [current verified Lab Window demo](https://sharonbasovich.github.io/lab-window-syntax-hacks/) without signing in. This corrected release is pinned on the `pages-verified` branch at commit `0df0f37ceb0fcc483f00cc6b61fb16e3b755056d`; all five runtime files were independently verified byte-for-byte. Source on `main` may advance independently. This is synthetic and makes no real bookings.
+
+The [prior working v1 demo](https://lab-window-syntax-hacks.sirtow.chatgpt.site/) remains available. It was checked for the normal-day, closure, and restore behavior below; that check did not establish byte-for-byte parity with the repository.
 
 ## Run locally
 
