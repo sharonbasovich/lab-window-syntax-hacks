@@ -52,7 +52,7 @@ function render(scenario, announce) {
     } else {
       details.append(element('p', 'No equipment closures in this scenario.'));
     }
-    details.append(element('p', 'Simulated plan only. No equipment is reserved.'));
+    details.append(element('p', 'Plan priority: fit as many requests as possible. For ties, fit more accessibility-required requests, then minimize the sum of start times. Simulated plan only. No equipment is reserved.'));
     details.append(element('h3', 'Proposed schedule'));
     const slots = element('ol', null, 'slot-list');
     const ordered = [...result.selected].sort((a,b) => a.start-b.start || a.end-b.end || a.resourceId.localeCompare(b.resourceId) || a.requestId.localeCompare(b.requestId));
