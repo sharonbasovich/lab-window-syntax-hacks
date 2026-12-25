@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {plan} from './engine.mjs';
+import {problem} from './fixtures.mjs';
+
+// Source-level listener regression; intentionally not a rendered-browser or screen-reader test.
+class TestNode {
+  constructor(tag) {
+    this.tag = tag;
+    this.children = [];
+    this.text = '';
+    this.attributes = {};
+    this.listeners = {};
+  }
+  set textContent(value) { this.text = String(value); this.children = []; }
+  get textContent() {
+    return this.text + this.children.map(child =>
+      typeof child === 'string' ? child : child.textContent).join('');
+  }
+  append(...nodes) {
+    this.children.push(...nodes.flatMap(node =>
+      node instanceof TestNode && node.tag === 'fragment' ? node.children : [node]));
+  }
+  replaceChildren(...nodes) { this.text = ''; this.children = []; this.append(...nodes); }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  addEventListener(name, listener) { this.listeners[name] = listener; }
+  click() {
+    assert.notEqual(this.disabled, true, 'Scenario control must be enabled');
+    assert.equal(typeof this.listeners.click, 'function');
+    this.listeners.click();
+  }
+}
+
+test('repeated closures and restores keep the whole explanation and schedule deterministic', async () => {
+  const ids = ['#scenario-normal', '#scenario-disruption', '#metrics', '#planner', '#scenario-status'];
+  const nodes = Object.fromEntries(ids.map(id => [id, new TestNode(id)]));
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    querySelector: selector => nodes[selector],
+    createElement: tag => new TestNode(tag),
+    createDocumentFragment: () => new TestNode('fragment'),
+  };
+  try {
+    const originalFixture = JSON.stringify(problem);
+    await import('./app.mjs');
+    const [normal, disruption, metrics, planner, status] = ids.map(id => nodes[id]);
+    const modes = ['disruption', 'disruption', 'baseline', 'baseline', 'disruption',
+      'baseline', 'disruption', 'baseline', 'baseline', 'disruption', 'disruption', 'baseline'];
+    const seen = new Map();
+    for (const mode of modes) {
+      const baseline = mode === 'baseline';
+      (baseline ? normal : disruption).click();
+      const state = {
+        metrics: metrics.textContent, planner: planner.textContent, status: status.textContent,
+        pressed: [normal.attributes['aria-pressed'], disruption.attributes['aria-pressed']],
+      };
+      const expected = baseline ? 5 : 4;
+      assert.deepEqual(state.pressed, [String(baseline), String(!baseline)]);
+      assert.ok(state.metrics.includes('Requests scheduled' + expected + ' / 5'));
+      assert.ok(state.metrics.includes('Accessible bench requests scheduled2 / 2'));
+      assert.ok(state.metrics.includes('Unassigned requests' + (5 - expected)));
+      assert.ok(state.status.includes(expected + ' of 5 requests'));
+      const result = plan(problem, mode);
+      assert.equal(result.selected.length, expected);
+      assert.ok(!result.selected.some((slot, i) => result.selected.slice(i + 1).some(other =>
+        slot.resourceId === other.resourceId && slot.start < other.end && other.start < slot.end)));
+      if (baseline) {
+        assert.ok(state.planner.includes('Continuity check Scheduled'));
+        assert.doesNotMatch(state.planner, /Unassigned|Moved|unavailable/);
+      } else {
+        assert.ok(!result.selected.some(slot => slot.resourceId === 'bench-b'));
+        assert.ok(state.planner.includes('The only compatible slot is 9:00 AM–9:45 AM at Adjustable electronics bench. It overlaps Sensor calibration (9:00 AM–9:45 AM) in this plan.'));
+        assert.ok(state.planner.includes('Normal day: 9:45 AM–10:30 AM at Fixed electronics bench.'));
+        assert.ok(state.planner.includes('Normal day: 10:00 AM–10:30 AM at Adjustable electronics bench.'));
+      }
+      if (seen.has(mode)) assert.deepEqual(state, seen.get(mode));
+      else seen.set(mode, state);
+      assert.equal(JSON.stringify(problem), originalFixture);
+    }
+    assert.equal(normal.attributes['aria-pressed'], 'true');
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});
