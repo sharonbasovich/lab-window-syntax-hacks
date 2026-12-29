@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { problem } from './fixtures.mjs';
+import { plan as solve } from './engine.mjs';
 
 // Independent fixture oracle: discretize into occupied cells, then enumerate both placement and omission.
-function exhaustive(scenario) {
-  const { day, step, requests, resources, closures } = problem;
+function exhaustive(scenario, input = problem) {
+  const { day, step, requests, resources, closures } = input;
   function ticks(start, end) {
     assert.equal(start % step, 0);
     assert.equal(end % step, 0);
@@ -60,4 +61,24 @@ test('bench closure creates a real bottleneck and still allows four requests', (
   assert.deepEqual(finals[0].plan.map(({id,start}) => [id,start]), [
     ['sensor',540], ['firmware',585], ['power',630], ['lens',555]
   ]);
+});
+
+test('hypothetical delay preserves accessibility and only restores continuity after 45 minutes', () => {
+  const original = JSON.stringify(problem);
+  for (const delay of [0, 15, 30, 45]) {
+    const input = structuredClone(problem);
+    input.closures.disruption = input.closures.disruption.map(c => ({...c, start:c.start + delay}));
+    const {finals} = exhaustive('disruption', input);
+    const result = solve(input, 'disruption');
+    const expected = delay === 45 ? 5 : 4;
+    assert.equal(finals[0].count, expected);
+    assert.equal(finals[0].access, 2);
+    assert.equal(result.metrics.scheduled, expected);
+    assert.equal(result.metrics.accessScheduled, 2);
+    assert.equal(result.selected.reduce((n, s) => n + s.start, 0), finals[0].sum);
+    const continuity = result.selected.find(s => s.requestId === 'continuity');
+    if (delay === 45) assert.deepEqual(continuity, {requestId:'continuity', resourceId:'bench-b', start:540, end:585});
+    else assert.equal(continuity, undefined);
+  }
+  assert.equal(JSON.stringify(problem), original);
 });
