@@ -3,6 +3,7 @@ import {problem} from './fixtures.mjs';
 
 const normal = document.querySelector('#scenario-normal');
 const disruption = document.querySelector('#scenario-disruption');
+const mitigated = document.querySelector('#scenario-mitigated');
 const metrics = document.querySelector('#metrics');
 const planner = document.querySelector('#planner');
 const status = document.querySelector('#scenario-status');
@@ -24,10 +25,16 @@ const windowLabel = ({start, end}) => `${time(start)}–${time(end)}`;
 function render(scenario, announce) {
   const isNormal = scenario === 'baseline';
   normal.setAttribute('aria-pressed', String(isNormal));
-  disruption.setAttribute('aria-pressed', String(!isNormal));
-  const name = isNormal ? 'Normal day' : 'One bench closes';
+  const isMitigated = scenario === 'mitigated';
+  disruption.setAttribute('aria-pressed', String(scenario === 'disruption'));
+  mitigated.setAttribute('aria-pressed', String(isMitigated));
+  const name = isNormal ? 'Normal day' : isMitigated ? 'Closure delayed 45 minutes' : 'One bench closes';
   try {
-    const result = plan(problem, scenario);
+    // Hypothetical: the fixed bench is available for just the first 45 minutes.
+    const mode = isNormal ? 'baseline' : 'disruption';
+    const scenarioProblem = isMitigated ? {...problem, closures: {...problem.closures,
+      disruption: problem.closures.disruption.map(c => ({...c, start: c.start + 45}))}} : problem;
+    const result = plan(scenarioProblem, mode);
     const {scheduled, requested, accessScheduled} = result.metrics;
     const baselineSlots = isNormal ? new Map() : new Map(plan(problem).selected.map(slot => [slot.requestId, slot]));
     const accessTotal = problem.requests.filter(request => request.requiresAccessible).length;
@@ -43,7 +50,7 @@ function render(scenario, announce) {
     }
 
     const details = document.createDocumentFragment();
-    const closures = problem.closures[scenario];
+    const closures = scenarioProblem.closures[mode];
     details.append(element('h2', name));
     if (closures.length) {
       const cap = element('ul');
@@ -51,6 +58,10 @@ function render(scenario, announce) {
       details.append(cap);
     } else {
       details.append(element('p', 'No equipment closures in this scenario.'));
+    }
+    if (isMitigated) {
+      const closed = plan(problem, 'disruption').metrics;
+      details.append(element('p', `What if maintenance can safely wait until 9:45 AM? The same requests now fit ${scheduled} / ${requested}, instead of ${closed.scheduled} / ${requested} with a full-day closure. This is a timing option to compare, not advice to delay required maintenance.`));
     }
     details.append(element('p', 'Plan priority: fit as many requests as possible. For ties, fit more accessibility-required requests, then minimize the sum of start times. Simulated plan only. No equipment is reserved.'));
     details.append(element('h3', 'Proposed schedule'));
@@ -104,5 +115,6 @@ function render(scenario, announce) {
 
 normal.addEventListener('click', () => render('baseline', true));
 disruption.addEventListener('click', () => render('disruption', true));
+mitigated.addEventListener('click', () => render('mitigated', true));
 render('baseline', false);
-normal.disabled = disruption.disabled = false;
+normal.disabled = disruption.disabled = mitigated.disabled = false;

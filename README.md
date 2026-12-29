@@ -1,8 +1,8 @@
 # Lab Window
 
-When a shared lab bench closes, who can still finish their session? Lab Window compares two schedules for the same five sample requests. The app runs entirely in your browser, with no sign-in or installation for visitors to a hosted copy.
+When a shared lab bench closes, who can still finish their session? Lab Window compares three schedules for the same five sample requests. The app runs entirely in your browser, with no sign-in or installation for visitors to a hosted copy.
 
-Try the [live Lab Window demo](https://lab-window-syntax-hacks.sirtow.chatgpt.site/) without signing in. The hosted demo was checked for the same normal-day, closure, and restore behavior described below; this behavior check did not establish that the hosted files are byte-for-byte identical to the repository.
+Try the [GitHub Pages Lab Window demo](https://sharonbasovich.github.io/lab-window-syntax-hacks/) without signing in. The [prior live Lab Window demo](https://lab-window-syntax-hacks.sirtow.chatgpt.site/) was checked for the normal-day, closure, and restore behavior described below; this behavior check did not establish that the hosted files are byte-for-byte identical to the repository.
 
 ## Run locally
 
@@ -20,12 +20,14 @@ Run the built-in Node.js tests:
 node --test engine.test.mjs fixtures.test.mjs
 ```
 
-## Try the two scenes
+## Try the three scenes
 
 1. **Normal day:** All **5 of 5** requests fit, including **both** requests flagged as needing an accessible station. The continuity check and firmware verification use the fixed electronics bench. Sensor calibration and power-board inspection use the adjustable bench.
 2. **One bench closes:** The fixed bench is closed for the whole sample day. **4 of 5** requests still fit, including **both** requests needing an accessible station. Firmware verification moves to the adjustable bench at **9:45–10:30**, and the power-board inspection on that bench shifts from **10:00–10:30** to **10:30–11:00**. The continuity check is left unassigned: its one remaining valid slot overlaps the sensor calibration at **9:00–9:45**. Leaving a request unassigned is not the same thing as finding zero eligible slots.
 
-Switch back to **Normal day** to restore the original view. The two scenes are independent plans for the same fictional inputs. Changing scenes proposes a different allocation on screen; it does not move an existing reservation or notify anyone.
+3. **Delay closure 45 min:** If maintenance can safely wait until 9:45 AM, the fixed bench stays open until then and closes for the rest of the sample day. In this fictional comparison, **5 of 5** requests fit, including **both** needing an accessible station. This is not advice to delay required maintenance.
+
+Switch back to **Normal day** to restore the original view. The three scenes are independent plans for the same fictional inputs. Changing scenes proposes a different allocation on screen; it does not move an existing reservation or notify anyone.
 
 ## How the planner decides
 
