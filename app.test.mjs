@@ -42,7 +42,10 @@ test('repeated closures and restores keep the whole explanation and schedule det
   };
   try {
     const originalFixture = JSON.stringify(problem);
-    await import('./app.mjs');
+    const {benchClosureWord} = await import('./app.mjs');
+    assert.equal(benchClosureWord(undefined), 'open', 'An available bench must not be labelled closed');
+    assert.equal(benchClosureWord(problem.day.start), 'closed');
+    assert.equal(benchClosureWord(problem.day.start + 45), 'closed from 9:45');
     const [normal, disruption, mitigated, metrics, planner, status] = ids.map(id => nodes[id]);
     const modes = ['disruption', 'disruption', 'baseline', 'baseline', 'disruption',
       'baseline', 'mitigated', 'disruption', 'mitigated', 'baseline', 'baseline', 'disruption', 'disruption', 'baseline'];

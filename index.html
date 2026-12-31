@@ -3,38 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f3f1e6">
+<meta name="theme-color" content="#0a0c0e">
 <title>Lab Window | Shared lab scheduling</title>
+<meta name="description" content="Close a shared lab bench and see how the same five requests are replanned.">
 <link rel="stylesheet" href="./styles.css">
-<script type="module" src="./app.mjs"></script>
+<link rel="modulepreload" href="./vendor/three.min.mjs">
+<script type="module" src="./stage.mjs"></script>
 </head>
 <body>
-<a class="skip" href="#content">Skip to the planner</a>
-<header class="masthead"><div class="shell masthead-inner"><span class="badge" aria-hidden="true">LW</span><span>FIELD GUIDE <span class="muted">/ 01</span></span><span class="masthead-tail">SYNTHETIC DEMO</span></div></header>
-<main id="content" class="shell" tabindex="-1">
-<section class="intro" aria-labelledby="title">
-<p class="eyebrow">Shared equipment · Campus lab</p>
-<h1 id="title">Lab Window<span aria-hidden="true">.</span></h1>
-<p class="lead">When a bench closes, who can still finish their session?</p>
-<p class="description">Compare how the same five requests fit on a normal day, after a bench closure, or if the closure can start 45 minutes later. See which requests fit around existing constraints and why others can’t be placed.</p>
+<a class="skip" href="#plan">Skip to the full plan</a>
+<main id="content" tabindex="-1">
+<section class="stage" id="stage" aria-labelledby="title">
+<canvas id="view" aria-hidden="true"></canvas>
+<div class="tags" id="tags"></div>
+<header class="headline">
+<p class="wordmark">Lab Window</p>
+<h1 id="title">A bench closes.<br> The day replans itself.</h1>
+</header>
+<p class="count" id="count" aria-hidden="true"><b id="count-now">5</b><span>of <i id="count-all">5</i> fit</span></p>
+<section class="gate" id="gate" aria-label="Closure time" hidden>
+<p class="gate-title"><span id="gate-name"></span><b id="gate-time"></b></p>
+<div class="bars" id="bars" role="slider" tabindex="0"></div>
+<p class="gate-note" id="gate-note" hidden>A timing option to compare, not advice to delay required maintenance.</p>
 </section>
-<section class="controls" aria-labelledby="scenario-title">
-<div><p class="eyebrow">01 / SCENARIO</p><h2 id="scenario-title">Change the lab day</h2></div>
+<div class="why" id="why" role="status" hidden></div>
+<p class="hint" id="hint">Tap a bench to close it, or a booking to see why</p>
+<p class="quiet">Sample data. No real bookings. <a href="#plan">Full plan</a></p>
+<noscript><p class="noscript">Turn on JavaScript to see the sample day.</p></noscript>
+</section>
+<section class="plan" id="plan" aria-labelledby="results-title" tabindex="-1">
+<div class="plan-head">
+<h2 id="results-title">The full plan</h2>
 <div class="switcher" role="group" aria-label="Lab day scenario">
 <button id="scenario-normal" type="button" disabled aria-pressed="true">Normal day</button>
 <button id="scenario-disruption" type="button" disabled aria-pressed="false">One bench closes</button>
 <button id="scenario-mitigated" type="button" disabled aria-pressed="false">Delay closure 45 min</button>
 </div>
-</section>
+</div>
 <div id="scenario-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-<section class="results" aria-labelledby="results-title">
-<p class="eyebrow">02 / PLAN</p>
-<h2 id="results-title">See what fits</h2>
 <div id="metrics"></div>
 <div id="planner"><p class="loading">The planner has not started. If this message stays on screen, reload the page.</p></div>
-<noscript><p>Turn on JavaScript to compare the sample schedules.</p></noscript>
+<p class="footer">Illustrative data only. This tool does not make bookings or represent a campus policy.</p>
 </section>
 </main>
-<footer class="shell footer"><p>Illustrative data only. This tool does not make bookings or represent a campus policy.</p></footer>
 </body>
 </html>

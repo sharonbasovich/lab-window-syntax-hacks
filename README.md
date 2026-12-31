@@ -14,13 +14,29 @@ From this directory, start a static server with Python 3:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser with JavaScript enabled. Use HTTP rather than opening `index.html` directly so the browser can load the JavaScript modules. No package installation, API key, or backend is needed. For static hosting, keep `index.html`, `styles.css`, and the three runtime `.mjs` files in the same directory.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser with JavaScript enabled. Use HTTP rather than opening `index.html` directly so the browser can load the JavaScript modules. No package installation, API key, or backend is needed. For static hosting, keep `index.html`, `styles.css`, the runtime `.mjs` files (`app`, `engine`, `fixtures`, `stage`, `scene`, `instruments`) and the `vendor` folder together.
 
 Run the built-in Node.js tests:
 
 ```sh
-node --test engine.test.mjs fixtures.test.mjs
+node --test
 ```
+
+## The first screen
+
+The three stations are drawn as 3D benches. One step along a bench is 15 minutes, and each tray is one request, as long as its booking. The day plays once by itself: five requests land, the fixed bench closes, and the planner's new placements happen in front of you. After that:
+
+- **Tap a bench** (or focus its switch and press Enter) to close it for the whole sample day, and tap it again to open it. Any mix of benches can be closed at once.
+- **Drag a bench's round handle** to choose when it closes. The bars at the top show how many requests fit for every quarter hour that bench could close, so the earliest time that still fits everyone is visible before you move anything. The bars can be dragged too, and work with the arrow keys.
+- **Tap a booking** to see every slot it could take right now, which of those are taken, and why it ended up where it is.
+
+All of it runs the same planner, with the closed benches passed in as closures. A later closing time is a timing option to compare, not advice to delay required maintenance. **Full plan** scrolls to the written schedule; the reasons for every request and the rules the planner follows unfold there.
+
+If WebGL does not start, the same plan is shown as flat lanes. With reduced motion on, the finished plan is shown without movement.
+
+Choosing **Delay closure 45 min** in the full plan shows that comparison on the benches too: the fixed bench stays up, and the part of its morning that is closed is walled off in red.
+
+`closures.test.mjs` checks the planner against a separate search for all 2,197 combinations of closing times on the three benches.
 
 ## Try the three scenes
 
@@ -41,4 +57,8 @@ The solver considers compatible combinations of candidates. It maximizes the tot
 
 This is a fictional demonstration. The stations, requests, accessibility flags, and closure are illustrative; they are not campus data, real availability, booking confirmations, or determinations of a person's eligibility or access needs. The app does not make bookings, check certifications, or represent an institutional policy.
 
-OpenAI ChatGPT assisted with the concept, code and UI, synthetic fixtures, testing, and documentation. The demo uses no external datasets or assets and does not call an AI model at runtime.
+OpenAI ChatGPT assisted with the concept, code and UI, synthetic fixtures, testing, and documentation. Terry Wang contributed the redesigned first screen, interactive closing-time comparison and booking explanations, with code written using Claude. The demo uses no external datasets and does not call an AI model at runtime.
+
+## Third-party files
+
+Everything is served from this repository. `vendor/three.min.mjs` is a minified subset of [three.js](https://threejs.org/) 0.188.0 (MIT, `vendor/three.LICENSE.txt`), bundled once with esbuild from the npm package. The typeface is Barlow Semi Condensed (SIL Open Font License, `vendor/barlow.LICENSE.txt`). The instruments are built from simple shapes in `instruments.mjs`.
