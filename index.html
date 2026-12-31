@@ -20,7 +20,7 @@
 <p class="wordmark">Lab Window</p>
 <h1 id="title">A bench closes.<br> The day replans itself.</h1>
 </header>
-<p class="count" id="count" aria-hidden="true"><b id="count-now">5</b><span>of <i id="count-all">5</i> fit</span></p>
+<p class="count" id="count" aria-hidden="true"><b id="count-now">0</b><span>of <i id="count-all">5</i> fit</span></p>
 <section class="gate" id="gate" aria-label="Closure time" hidden>
 <p class="gate-title"><span id="gate-name"></span><b id="gate-time"></b></p>
 <div class="bars" id="bars" role="slider" tabindex="0"></div>
@@ -28,7 +28,16 @@
 </section>
 <div class="why" id="why" role="status" hidden></div>
 <p class="hint" id="hint">Tap a bench to close it, or a booking to see why</p>
-<p class="quiet">Sample data. No real bookings. <a href="#plan">Full plan</a></p>
+<section class="map" id="map" aria-labelledby="map-title" hidden>
+<div class="map-head"><h2 id="map-title">Every way to close the benches</h2><button class="map-close" id="map-close" type="button" aria-label="Close the map"></button></div>
+<p class="map-key" id="map-key">Requests that fit</p>
+<p class="axis"><i>↑</i> Fixed bench <b id="at-bench-b"></b></p>
+<div class="rack" id="rack" role="application" tabindex="0" aria-roledescription="map" aria-label="All 2,197 closing times. Left and right change the adjustable bench, up and down the fixed bench, Page Up and Page Down the optics station."></div>
+<p class="axis"><i>→</i> Adjustable bench <b id="at-bench-a"></b></p>
+<label class="axis depth"><span>Optics station <b id="at-optics"></b></span><input id="depth" type="range" min="0" max="12" step="1"></label>
+<div class="map-check"><button id="check" type="button">Check all 2,197</button><p id="check-said" role="status">Runs a separate search that tries every schedule for each one.</p></div>
+</section>
+<p class="quiet">Sample data. No real bookings. <button id="map-open" type="button" aria-expanded="false" aria-controls="map">All 2,197 closings</button><a href="#plan">Full plan</a></p>
 <noscript><p class="noscript">Turn on JavaScript to see the sample day.</p></noscript>
 </section>
 <section class="plan" id="plan" aria-labelledby="results-title" tabindex="-1">

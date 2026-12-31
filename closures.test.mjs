@@ -2,47 +2,42 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {plan} from './engine.mjs';
 import {problem} from './fixtures.mjs';
+import {best, compare, starts} from './search.mjs';
 
 // The first screen lets every bench close at any quarter hour. This checks the planner against a separate
 // search that tries every way of placing or leaving out each request, for every one of those combinations.
-const {day, step, resources, requests} = problem;
-const starts = Array.from({length: (day.end - day.start) / step + 1}, (_, i) => day.start + i * step);
-
-function best(closed) {
-  const options = requests.map(request => {
-    const list = [null];
-    for (let start = request.earliest; start + request.duration <= request.latest; start += step) for (const bench of resources) {
-      if (!request.resourceIds.includes(bench.id) || (request.requiresAccessible && !bench.accessible)) continue;
-      if (start + request.duration <= closed[bench.id]) list.push({bench: bench.id, start, end: start + request.duration, access: request.requiresAccessible});
-    }
-    return list;
-  });
-  let top = [-1, -1, 0];
-  (function place(i, chosen) {
-    if (i === options.length) {
-      const score = [chosen.length, chosen.filter(slot => slot.access).length, chosen.reduce((sum, slot) => sum + slot.start, 0)];
-      if (score[0] - top[0] || score[1] - top[1] ? score[0] > top[0] || (score[0] === top[0] && score[1] > top[1]) : score[2] < top[2]) top = score;
-      return;
-    }
-    for (const slot of options[i]) {
-      if (!slot) place(i + 1, chosen);
-      else if (!chosen.some(other => other.bench === slot.bench && other.start < slot.end && slot.start < other.end)) place(i + 1, [...chosen, slot]);
-    }
-  })(0, []);
-  return top;
-}
+// The page runs the same search when someone presses "Check all 2,197".
+const {day, resources} = problem;
+const planFor = closed => {
+  const disruption = resources.filter(({id}) => closed[id] < day.end).map(({id}) => ({resourceId: id, start: closed[id], end: day.end}));
+  return plan({...problem, closures: {...problem.closures, disruption}}, 'disruption');
+};
 
 test('every closing time on every bench gives the best plan there is', () => {
   const before = JSON.stringify(problem);
   let checked = 0;
   for (const a of starts) for (const b of starts) for (const c of starts) {
     const closed = {'bench-a': a, 'bench-b': b, optics: c};
-    const disruption = resources.filter(({id}) => closed[id] < day.end).map(({id}) => ({resourceId: id, start: closed[id], end: day.end}));
-    const {selected, metrics} = plan({...problem, closures: {...problem.closures, disruption}}, 'disruption');
+    const result = planFor(closed), {selected, metrics} = result;
     assert.deepEqual([metrics.scheduled, metrics.accessScheduled, selected.reduce((sum, slot) => sum + slot.start, 0)], best(closed), JSON.stringify(closed));
     assert.ok(selected.every(slot => slot.end <= closed[slot.resourceId]));
+    assert.equal(compare(result, closed).agrees, true);
     checked++;
   }
   assert.equal(checked, 2197);
   assert.equal(JSON.stringify(problem), before);
+});
+
+test('the check says so when a plan is not the best one', () => {
+  const closed = {'bench-b': 585}, good = planFor({'bench-a': 720, 'bench-b': 585, optics: 720});
+  assert.equal(compare(good, closed).agrees, true);
+  const fewer = {selected: good.selected.slice(1), metrics: {...good.metrics, scheduled: good.metrics.scheduled - 1}};
+  assert.equal(compare(fewer, closed).agrees, false);
+  const lessAccess = {...good, metrics: {...good.metrics, accessScheduled: 1}};
+  assert.equal(compare(lessAccess, closed).agrees, false);
+  const [first, ...rest] = good.selected;
+  assert.equal(compare({...good, selected: [{...first, start: first.start + 15, end: first.end + 15}, ...rest]}, closed).agrees, false);
+  // Same score, but one booking has been put on the fixed bench after it closes.
+  const moved = {...good, selected: good.selected.map(slot => slot.requestId === 'firmware' ? {...slot, resourceId: 'bench-b'} : slot)};
+  assert.equal(compare(moved, closed).agrees, false);
 });
