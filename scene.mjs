@@ -10,7 +10,7 @@ const mix = (a, b, u) => a + (b - a) * u;
 const outCubic = u => 1 - (1 - u) ** 3, inCubic = u => u ** 3, inOut = u => u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
 const outBack = u => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
 
-export function createView({stage, canvas, problem, hues, still, benchTags, requestTags, hourTags, place, setCount, markOut, toggle, ask, knobs}) {
+export function createView({stage, canvas, problem, hues, still, benchTags, requestTags, hourTags, place, setCount, markOut, toggle, ask, knobs, room}) {
   const renderer = new T.WebGLRenderer({canvas, antialias: false, powerPreference: 'high-performance'});
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
@@ -105,7 +105,7 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
       vertexShader: 'varying float u;void main(){u=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying float u;uniform vec3 color;uniform float time,head,fade;void main(){if(u>head)discard;float p=fract(u*3.-time*.7);float g=.42+1.5*smoothstep(.72,1.,p);gl_FragColor=vec4(color*g,fade*smoothstep(0.,.06,u));}'}));
     line.frustumCulled = false; scene.add(line);
-    trays.set(request.id, {id: request.id, request, length, group, hit, size: 1, wantSize: 1, dim: 0, key: '', pending: false, body, edge, tool, spill, hue, ghosts, outline, line, track: null, pose: null, flash: 0, out: 0, isOut: false, lineFade: 0, lineWant: 0});
+    trays.set(request.id, {id: request.id, request, length, group, hit, size: 1, wantSize: 1, dim: 0, key: '', pending: false, body, edge, tool, spill, hue, ghosts, outline, line, track: null, pose: null, flash: 0, out: 0, isOut: false, lineFade: 0, lineWant: 0, counted: false});
   }
 
   // Every slot the chosen booking could take, stacked so that overlapping ones can be told apart.
@@ -188,6 +188,10 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
   }
   const settle = pose => [{at: -1, for: 1, ease: u => u, path: () => pose, done: true}];
 
+  // The count follows what has landed: a request counts once it is on a bench, until it is seen to miss out.
+  const recount = () => setCount([...trays.values()].filter(tray => tray.counted).length);
+  function count(tray, yes) { tray.counted = yes; recount(); }
+
   function land(tray, pose, hard) {
     tray.flash = hard ? 1 : .7;
     burst(pose.x, pose.y + .1, pose.z + (tall ? 0 : TRAY.d / 2), tray.isOut ? red : tray.hue, hard ? 34 : 12, hard ? 3.4 : 2);
@@ -217,15 +221,17 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
         const tray = trays.get(r.id), pose = r.slot ? onBench(r.slot) : floor.get(r.id);
         tray.key = keyOf(r, pose); tray.pending = false; tray.wantSize = r.slot ? 1 : tray.floorSize;
         tray.isOut = !r.slot; tray.out = tray.isOut ? 1 : 0; tray.tool.state?.(tray.isOut); if (tray.isOut) markOut(r.id);
+        tray.counted = Boolean(r.slot);
         tray.track = settle(pose);
         if (mode === 'intro') {
+          tray.counted = false;
           const order = [...next.requests].sort((a, b) => a.slot.start - b.slot.start).indexOf(r), at = t + .1 + order * .17, high = {...pose, y: pose.y + 7.5, rz: .25};
-          tray.track = [{at, for: .5, ease: inCubic, path: u => lerpPose(high, pose, u), end: () => { land(tray, pose); wave(pose.x, pose.y + .03, pose.z, tray.hue, 2.4); }}, {at: at + .5, for: .22, ease: u => u, path: u => ({...pose, y: pose.y + .14 * 4 * u * (1 - u)})}];
+          tray.track = [{at, for: .5, ease: inCubic, path: u => lerpPose(high, pose, u), end: () => { land(tray, pose); count(tray, true); wave(pose.x, pose.y + .03, pose.z, tray.hue, 2.4); }}, {at: at + .5, for: .22, ease: u => u, path: u => ({...pose, y: pose.y + .14 * 4 * u * (1 - u)})}];
         }
         drawLine(tray, r, t, 0);
       }
       for (const bench of benches.values()) { const start = next.closures.get(bench.id); bench.level = bench.lamp = start === problem.day.start ? 0 : 1; bench.move = null; bench.slide = null; bench.edge = bench.want = start === undefined ? half : edgeOf(start); bench.fade = bench.edge > -half && bench.edge < half ? 1 : 0; }
-      setCount(next.scheduled);
+      recount();
       if (still) { tick(1.2); render(); }
       return;
     }
@@ -250,14 +256,14 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
       if (r.slot) {
         const to = onBench(r.slot);
         const far = Math.hypot(from.x - to.x, from.z - to.z, from.y - to.y);
-        if (far < .02) { tray.track = settle(to); drawLine(tray, r, t, 0); continue; }
+        if (far < .02) { tray.track = settle(to); tray.counted = true; drawLine(tray, r, t, 0); continue; }
         const hop = Math.abs(from.z - to.z) > .5 || from.y < 1, at = base + order++ * .055 * quick, time = (hop ? .36 : .27) * quick;
         if (wasOut) { from.rx %= Math.PI * 2; tray.tool.state?.(false); }
-        tray.track = [{at, for: time, ease: inOut, path: arc(from, to, hop ? 2.1 : .22, hop ? -.22 : 0), end: () => { land(tray, to); wave(to.x, to.y + .03, to.z, tray.hue, 2.2); }}, {at: at + time, for: .2, ease: u => u, path: u => ({...to, y: to.y + (hop ? .1 : 0) * 4 * u * (1 - u)})}];
+        tray.track = [{at, for: time, ease: inOut, path: arc(from, to, hop ? 2.1 : .22, hop ? -.22 : 0), end: () => { land(tray, to); count(tray, true); wave(to.x, to.y + .03, to.z, tray.hue, 2.2); }}, {at: at + time, for: .2, ease: u => u, path: u => ({...to, y: to.y + (hop ? .1 : 0) * 4 * u * (1 - u)})}];
         drawLine(tray, r, at, time);
       } else {
         const rest = floor.get(r.id);
-        if (wasOut) { markOut(r.id); tray.track = [{at: base, for: .3, ease: inOut, path: arc(from, rest, .4, 0)}]; continue; }
+        if (wasOut) { markOut(r.id); tray.counted = false; tray.track = [{at: base, for: .3, ease: inOut, path: arc(from, rest, .4, 0)}]; continue; }
         const drop = () => { land(tray, rest, true); wave(rest.x, .05, rest.z, red, 3.4); };
         if (r.attempt) {
           // It tries its one valid time, hits the request already there, and falls.
@@ -265,17 +271,17 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
           wall.y += TRAY.h + .95; wall.rz = .1; wall.rx = tall ? 0 : .12;
           const at = base + .05 * quick, time = .27 * quick;
           tray.pending = true;
-          tray.track = [{at, for: time, ease: inCubic, path: arc(from, wall, tall ? 1.7 : .9, .2), end: () => { burst(wall.x, wall.y, wall.z + .3, red, 60, 5); burst(wall.x, wall.y, wall.z + .3, warm, 26, 6); wave(wall.x, wall.y, wall.z, red, 2.8); holder.flash = 1.6; shake = 1; tray.hitAt = now; tray.tool.state?.(true); markOut(r.id); tray.pending = false; setCount(day.scheduled); }},
+          tray.track = [{at, for: time, ease: inCubic, path: arc(from, wall, tall ? 1.7 : .9, .2), end: () => { burst(wall.x, wall.y, wall.z + .3, red, 60, 5); burst(wall.x, wall.y, wall.z + .3, warm, 26, 6); wave(wall.x, wall.y, wall.z, red, 2.8); holder.flash = 1.6; shake = 1; tray.hitAt = now; tray.tool.state?.(true); markOut(r.id); tray.pending = false; count(tray, false); }},
             {at: at + time, for: .62 * Math.sqrt(quick), ease: u => u, path: tumble(wall, rest, 1), endAt: .7, end: drop}];
         } else {
           const at = base + .05;
           tray.track = [{at, for: .8 * Math.sqrt(quick), ease: u => u, path: tumble(from, rest, 1), endAt: .7, end: drop}];
-          tray.tool.state?.(true); markOut(r.id);
+          tray.tool.state?.(true); markOut(r.id); tray.counted = false;
         }
         drawLine(tray, r, late, .5);
       }
     }
-    if (![...trays.values()].some(tray => tray.pending)) setCount(next.scheduled);
+    recount();
   }
   // Leaves the story on the bench: old place, and an arc to the new one.
   function drawLine(tray, r, at, time) {
@@ -292,7 +298,15 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
   }
 
   // Camera
-  const bounds = [], aim = new T.Vector3(), base = new T.Vector3(), probe = new T.Vector3(), sway = {x: 0, y: 0, tx: 0, ty: 0};
+  const bounds = [], aim = new T.Vector3(), base = new T.Vector3(), probe = new T.Vector3(), shot = {eye: new T.Vector3(), x: 0, y: 0}, rest = {x: 0, y: 0}, sway = {x: 0, y: 0, tx: 0, ty: 0};
+  let glide = null;
+  // The map takes part of the screen, so the benches move over.
+  function reframe() {
+    const old = {eye: shot.eye.clone(), x: shot.x, y: shot.y, at: now}, turned = turn();
+    frameShot();
+    glide = still || turned ? null : old;
+    if (still && day) { tick(1.2); render(); }
+  }
   function frameShot() {
     bounds.length = 0;
     const w = half + .35, front = PITCH + DEPTH / 2, back = -PITCH - DEPTH / 2;
@@ -301,7 +315,7 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
     const dir = tall ? new T.Vector3(-1, 1.28, 0) : new T.Vector3(-.17, .6, 1);
     dir.normalize();
     aim.set(tall ? -1 : 0, .6, tall ? 0 : 1.2);
-    const rect = tall ? {l: .035, r: .965, t: Math.max(214 / height, .25), b: 1 - 158 / height} : {l: .015, r: .985, t: width / height > 1.45 ? .215 : .3, b: .965};
+    const rect = room() ?? (tall ? {l: .035, r: .965, t: Math.max(214 / height, .25), b: 1 - 158 / height} : {l: .015, r: .985, t: width / height > 1.45 ? .215 : .3, b: .965});
     camera.aspect = width / height; camera.clearViewOffset(); camera.fov = tall ? 30 : 27; camera.updateProjectionMatrix();
     const extent = d => {
       camera.position.copy(aim).addScaledVector(dir, d); camera.lookAt(aim); camera.updateMatrixWorld();
@@ -314,7 +328,10 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
     const e = extent(far);
     base.copy(camera.position);
     const cx = (e.x0 + e.x1) / 4 + .5, cy = .5 - (e.y0 + e.y1) / 4;
-    camera.setViewOffset(width, height, (cx - (rect.l + rect.r) / 2) * width, (cy - (rect.t + rect.b) / 2) * height, width, height);
+    glide = null;
+    rest.x = (cx - (rect.l + rect.r) / 2) * width; rest.y = (cy - (rect.t + rect.b) / 2) * height;
+    shot.eye.copy(base); Object.assign(shot, rest);
+    camera.setViewOffset(width, height, shot.x, shot.y, width, height);
     camera.updateProjectionMatrix();
   }
 
@@ -323,17 +340,22 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
   const composer = new T.EffectComposer(renderer, target), bloom = new T.UnrealBloomPass(new T.Vector2(4, 4), .42, .42, .9);
   composer.addPass(new T.RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new T.OutputPass());
   let quality = 0;
+  // On a phone the benches stand on end, unless the map has left them a wide strip at the top.
+  function turn() {
+    const was = tall;
+    tall = width / height < .8 && !room();
+    for (const tray of trays.values()) { tray.tool.group.scale.setScalar(!tall ? 1 : along(tray.id) ? .7 : tray.length < 2 ? .88 : .63); }
+    if (day && was !== tall) { const again = day; day = null; set(again, 'jump'); }
+    return was !== tall;
+  }
   function resize() {
     width = stage.clientWidth; height = stage.clientHeight;
-    const wasTall = tall;
-    tall = width / height < .8;
-    stage.classList.toggle('tall', tall);
+    stage.classList.toggle('tall', width / height < .8);
     const ratio = Math.min(devicePixelRatio, 2) * [1, .75, .5][quality];
     renderer.setPixelRatio(ratio); renderer.setSize(width, height, false);
     composer.setPixelRatio(ratio); composer.setSize(width, height);
-    for (const tray of trays.values()) { tray.tool.group.scale.setScalar(!tall ? 1 : along(tray.id) ? .7 : tray.length < 2 ? .88 : .63); }
+    turn();
     frameShot();
-    if (day && wasTall !== tall) { const again = day; day = null; set(again, 'jump'); }
     if (still && day) { tick(1.2); render(); }
   }
   const render = () => composer.render();
@@ -455,7 +477,13 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
     const ease = 1 - Math.exp(-dt * 3), intro = still ? 0 : (1 - outCubic(clamp(now / 5.5)));
     sway.x += (sway.tx - sway.x) * ease; sway.y += (sway.ty - sway.y) * ease;
     const idle = still ? 0 : Math.sin(now * .35) * .16;
-    camera.position.copy(base);
+    if (glide) {
+      const u = inOut(clamp((now - glide.at) / .55));
+      shot.eye.lerpVectors(glide.eye, base, u); shot.x = mix(glide.x, rest.x, u); shot.y = mix(glide.y, rest.y, u);
+      camera.setViewOffset(width, height, shot.x, shot.y, width, height);
+      if (u === 1) glide = null;
+    }
+    camera.position.copy(shot.eye);
     if (tall) { camera.position.z += sway.x * .5 + idle * .6; camera.position.y += intro * 1.6 + sway.y * .3; }
     else { camera.position.x += sway.x * 1.1 + idle - intro * 2.6; camera.position.y += sway.y * .5 + intro * 1.3; }
     camera.position.y += shake * .13 * Math.sin(now * 58); camera.position.x += shake * .07 * Math.sin(now * 47);
@@ -514,7 +542,7 @@ export function createView({stage, canvas, problem, hues, still, benchTags, requ
     if (++frames > 3 && dt < 1) { slow = mix(slow, dt, .2); if (slow > .045 && quality < 2) { quality++; slow = 0; frames = 0; resize(); } }
   }
   if (!still) requestAnimationFrame(loop);
-  return {set, reveal, minuteAt};
+  return {set, reveal, minuteAt, frame: reframe};
 }
 
 function softSquare() {

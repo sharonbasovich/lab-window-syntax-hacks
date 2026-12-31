@@ -14,7 +14,7 @@ From this directory, start a static server with Python 3:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser with JavaScript enabled. Use HTTP rather than opening `index.html` directly so the browser can load the JavaScript modules. No package installation, API key, or backend is needed. For static hosting, keep `index.html`, `styles.css`, the runtime `.mjs` files (`app`, `engine`, `fixtures`, `stage`, `scene`, `instruments`) and the `vendor` folder together.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser with JavaScript enabled. Use HTTP rather than opening `index.html` directly so the browser can load the JavaScript modules. No package installation, API key, or backend is needed. For static hosting, keep `index.html`, `styles.css`, the runtime `.mjs` files (`app`, `engine`, `fixtures`, `search`, `stage`, `map`, `scene`, `instruments`) and the `vendor` folder together.
 
 Run the built-in Node.js tests:
 
@@ -28,7 +28,10 @@ The three stations are drawn as 3D benches. One step along a bench is 15 minutes
 
 - **Tap a bench** (or focus its switch and press Enter) to close it for the whole sample day, and tap it again to open it. Any mix of benches can be closed at once.
 - **Drag a bench's round handle** to choose when it closes. The bars at the top show how many requests fit for every quarter hour that bench could close, so the earliest time that still fits everyone is visible before you move anything. The bars can be dragged too, and work with the arrow keys.
-- **Tap a booking** to see every slot it could take right now, which of those are taken, and why it ended up where it is.
+- **Tap a booking** to see every slot it could take right now, which of those are taken, and why it ended up where it is. The round accessibility mark is on the requests that need an accessible bench.
+- **Open "All 2,197 closings"** for a map of every closing time on all three benches: 13 plates of 13 by 13 squares, coloured by how many requests fit. Pointing at a square shows it on the benches, and picking it keeps it. It works by mouse, by touch, and with the arrow keys and Page Up and Page Down.
+
+The count follows what has landed on a bench, so it climbs as the day fills in.
 
 All of it runs the same planner, with the closed benches passed in as closures. A later closing time is a timing option to compare, not advice to delay required maintenance. **Full plan** scrolls to the written schedule; the reasons for every request and the rules the planner follows unfold there.
 
@@ -36,7 +39,7 @@ If WebGL does not start, the same plan is shown as flat lanes. With reduced moti
 
 Choosing **Delay closure 45 min** in the full plan shows that comparison on the benches too: the fixed bench stays up, and the part of its morning that is closed is walled off in red.
 
-`closures.test.mjs` checks the planner against a separate search for all 2,197 combinations of closing times on the three benches.
+`closures.test.mjs` checks the planner against a separate search (`search.mjs`) for all 2,197 combinations of closing times on the three benches. **Check all 2,197** on the map runs that same search in the browser, a few combinations per screen refresh, and ticks each square that agrees. A square that didn't agree would turn white with a cross, and the first one would be named.
 
 ## Try the three scenes
 

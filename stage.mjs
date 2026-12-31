@@ -1,6 +1,7 @@
 // First screen: the lab day as three real benches. All placements come from the planner through app.mjs.
 import {problem} from './fixtures.mjs';
 import {solve, show, explain, outcomes, starts, currentClosures, closuresFor, onChange, NORMAL, SAMPLE, benchClosureWord} from './app.mjs';
+import {createMap} from './map.mjs';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), tags = $('tags'), count = $('count'), countNow = $('count-now');
@@ -15,6 +16,15 @@ function make(tag, className, parent = tags) {
   node.className = className;
   parent.append(node);
   return node;
+}
+
+// Marks a request that needs an accessible bench.
+function accessMark() {
+  const mark = document.createElement('span');
+  mark.className = 'access';
+  mark.title = 'Needs an accessible bench';
+  mark.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="2.9" r="2"/><path d="M8 6.4v5.4h5l2.6 5M8 8.7h4M5.9 9.3a4.6 4.6 0 1 0 6.3 5.6"/></svg><span class="sr-only">Needs an accessible bench. </span>';
+  return mark;
 }
 
 // What the picture needs to know about one plan. `attempt` is the valid slot a left-out request loses, and who holds it.
@@ -47,6 +57,7 @@ for (const request of problem.requests) {
   node.type = 'button';
   node.style.setProperty('--hue', HUES[request.id]);
   node.addEventListener('click', () => ask(request.id));
+  if (request.requiresAccessible) node.append(accessMark());
   node.append(request.label, document.createElement('small'));
   requestTags.set(request.id, node);
 }
@@ -168,8 +179,34 @@ function drawWhy() {
   const holders = solve(currentClosures()).selected;
   const slots = options.map(slot => ({...slot, taken: holders.some(other => other.requestId !== asked && other.resourceId === slot.resourceId && other.start < slot.end && slot.start < other.end)}));
   const taken = slots.filter(slot => slot.taken).length;
-  box.replaceChildren(line('strong', name), line('b', `${slots.length} possible ${slots.length === 1 ? 'slot' : 'slots'}, ${taken} taken`), line('p', reason), line('span', limits));
+  const needs = line('span', limits);
+  if (problem.requests.find(({id}) => id === asked).requiresAccessible) needs.append(' ', accessMark());
+  box.replaceChildren(line('strong', name), line('b', `${slots.length} possible ${slots.length === 1 ? 'slot' : 'slots'}, ${taken} taken`), line('p', reason), needs);
   view?.reveal(asked, slots);
+}
+
+// All three benches at once, folded away until someone asks for it.
+const mapBox = $('map'), mapOpen = $('map-open');
+const map = createMap({
+  rack: $('rack'), depth: $('depth'), button: $('check'), said: $('check-said'), key: $('map-key'), clock, solve, show, picked: currentClosures,
+  readouts: Object.fromEntries(problem.resources.map(({id, label: name}) => [id, {name: short(name).replace(/ (bench|station)/, '').toLowerCase(), node: $(`at-${id}`)}])),
+});
+function openMap(open) {
+  use();
+  mapBox.hidden = !open;
+  mapOpen.setAttribute('aria-expanded', String(open));
+  stage.classList.toggle('mapping', open);
+  if (open) { map.open(); $('rack').focus({preventScroll: true}); } else mapOpen.focus({preventScroll: true});
+  view?.frame();
+}
+mapOpen.addEventListener('click', () => openMap(mapBox.hidden));
+$('map-close').addEventListener('click', () => openMap(false));
+mapBox.addEventListener('keydown', event => { if (event.key === 'Escape') openMap(false); });
+// The part of the first screen the map leaves for the benches, as shares of its width and height.
+function room() {
+  if (mapBox.hidden) return null;
+  const all = stage.getBoundingClientRect(), box = mapBox.getBoundingClientRect();
+  return stage.classList.contains('tall') ? {l: .02, r: .98, t: .11, b: (box.top - all.top) / all.height - .01} : {l: (box.right - all.left) / all.width + .015, r: .985, t: .2, b: .95};
 }
 
 let view = null, auto = 0;
@@ -213,6 +250,7 @@ function flatView() {
   return {
     set(next) { day = next; draw(); setCount(next.scheduled); next.requests.forEach(({id, slot}) => slot || markOut(id)); },
     reveal(id, options) { shown = options; if (day) draw(); },
+    frame() { if (day) draw(); },
     minuteAt: (bench, x) => { const r = tags.getBoundingClientRect(); return OPENING + (x - r.left) / r.width * span; },
   };
 }
@@ -238,13 +276,14 @@ onChange(state => {
   view?.set(day, auto ? 'auto' : stage.classList.contains('dragging') ? 'drag' : 'tap');
   drawGate(day);
   drawWhy();
+  if (!mapBox.hidden) map.moved(state);
 });
 
 async function start() {
   label(dayFor(NORMAL));
   try {
     const {createView} = await import('./scene.mjs');
-    view = createView({stage, canvas: $('view'), problem, hues: HUES, still, benchTags, requestTags, hourTags, place, setCount, markOut, toggle, ask, knobs});
+    view = createView({stage, canvas: $('view'), problem, hues: HUES, still, benchTags, requestTags, hourTags, place, setCount, markOut, toggle, ask, knobs, room});
   } catch (error) {
     console.info('3D view unavailable, using the flat view.', error?.message ?? error);
     view = flatView();
