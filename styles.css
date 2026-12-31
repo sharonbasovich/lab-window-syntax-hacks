@@ -49,7 +49,7 @@ h1{font-weight:700;font-size:clamp(1.8rem,min(3.7vw,6.6vh),3.9rem);line-height:1
 .bar em{position:absolute;bottom:-1.25rem;font-style:normal;font-size:.85rem;color:#d5d6d4;font-variant-numeric:tabular-nums}
 .gate-note{font-size:.85rem;line-height:1.25;color:var(--dim);margin-top:.3rem;text-shadow:0 1px 4px #000}
 .why{position:absolute;left:56%;bottom:clamp(3.4rem,9vh,5rem);transform:translateX(-50%);width:min(34rem,46vw);padding:.8rem 1.1rem;border-radius:12px;background:#0e1114e6;border-left:4px solid var(--hue);z-index:3;line-height:1.35}
-.why strong{color:var(--hue);font-size:1.15rem;margin-right:.7rem}.why span{color:var(--dim);font-size:.92rem}.why p{margin:.2rem 0;font-size:1.05rem}
+.why strong{color:var(--hue);font-size:1.15rem;margin-right:.7rem}.why span{color:var(--dim);font-size:.92rem}.why p{margin:.2rem 0;font-size:1.05rem}.why-close{display:none}.stage.tall .why-close{display:block;float:right;margin:-.35rem -.65rem .2rem .5rem}
 /* Every closing time: thirteen plates, the chosen one facing you. */
 .map{position:absolute;left:clamp(1.1rem,3.2vw,3rem);top:50%;transform:translateY(-50%);width:min(33rem,40vw);z-index:3;--s:min(13.5rem,17.5vw)}.map[hidden]{display:none}
 .map-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}.map h2{font-size:clamp(1.3rem,2.1vw,1.9rem);line-height:1.05}

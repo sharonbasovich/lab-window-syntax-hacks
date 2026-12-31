@@ -168,6 +168,17 @@ function ask(id) {
   asked = asked === id ? null : id;
   drawWhy();
 }
+// On a phone the explanation covers the map and most of the booking that opened it, so it carries its own way out.
+const whyClose = document.createElement('button');
+whyClose.type = 'button';
+whyClose.className = 'map-close why-close';
+whyClose.setAttribute('aria-label', 'Close the explanation');
+whyClose.addEventListener('click', () => {
+  const from = requestTags.get(asked);
+  asked = null;
+  drawWhy();
+  (mapBox.hidden ? from : $('rack')).focus({preventScroll: true});
+});
 function drawWhy() {
   const box = $('why');
   box.hidden = asked === null;
@@ -181,7 +192,7 @@ function drawWhy() {
   const taken = slots.filter(slot => slot.taken).length;
   const needs = line('span', limits);
   if (problem.requests.find(({id}) => id === asked).requiresAccessible) needs.append(' ', accessMark());
-  box.replaceChildren(line('strong', name), line('b', `${slots.length} possible ${slots.length === 1 ? 'slot' : 'slots'}, ${taken} taken`), line('p', reason), needs);
+  box.replaceChildren(whyClose, line('strong', name), line('b', `${slots.length} possible ${slots.length === 1 ? 'slot' : 'slots'}, ${taken} taken`), line('p', reason), needs);
   view?.reveal(asked, slots);
 }
 
@@ -191,15 +202,18 @@ const map = createMap({
   rack: $('rack'), depth: $('depth'), button: $('check'), said: $('check-said'), key: $('map-key'), clock, solve, show, picked: currentClosures,
   readouts: Object.fromEntries(problem.resources.map(({id, label: name}) => [id, {name: short(name).replace(/ (bench|station)/, '').toLowerCase(), node: $(`at-${id}`)}])),
 });
+// A phone has room for the map or an explanation, not both.
+const covered = () => asked !== null && stage.classList.contains('tall');
 function openMap(open) {
   use();
+  if (open && covered()) { asked = null; drawWhy(); }
   mapBox.hidden = !open;
   mapOpen.setAttribute('aria-expanded', String(open));
   stage.classList.toggle('mapping', open);
   if (open) { map.open(); $('rack').focus({preventScroll: true}); } else mapOpen.focus({preventScroll: true});
   view?.frame();
 }
-mapOpen.addEventListener('click', () => openMap(mapBox.hidden));
+mapOpen.addEventListener('click', () => openMap(mapBox.hidden || covered()));
 $('map-close').addEventListener('click', () => openMap(false));
 mapBox.addEventListener('keydown', event => { if (event.key === 'Escape') openMap(false); });
 // The part of the first screen the map leaves for the benches, as shares of its width and height.
